@@ -3,7 +3,7 @@
 # glibc 2.36). @dcl/uws-http-server bundles uWebSockets.js, whose prebuilt binaries
 # are glibc-only and require GLIBC >= 2.38: they fail to load on bookworm and
 # segfault on alpine (musl), even with gcompat.
-FROM node:24-trixie-slim@sha256:af02d57b57719b9657a45199a79264a9437940cd55b3c7b3fc99615654f124a0 AS builderenv
+FROM node:24-trixie-slim@sha256:dba4ec110a0d6a2f5c030319586a231e634325e344b80577e25f9cbf303aa6f7 AS builderenv
 
 WORKDIR /app
 
@@ -24,7 +24,7 @@ RUN yarn install --prod --frozen-lockfile
 ########################## END OF BUILD STAGE ##########################
 
 # Debian Trixie (glibc 2.41) — required by uWebSockets.js, see note on the builder stage above.
-FROM node:24-trixie-slim@sha256:af02d57b57719b9657a45199a79264a9437940cd55b3c7b3fc99615654f124a0
+FROM node:24-trixie-slim@sha256:dba4ec110a0d6a2f5c030319586a231e634325e344b80577e25f9cbf303aa6f7
 
 RUN apt-get update && \
     apt-get install -y --no-install-recommends wget tini && \
