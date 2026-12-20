@@ -157,7 +157,7 @@ describe('AIComplianceComponent', () => {
         beforeEach(() => {
           mockConfig.getString.mockImplementation((key: string) => {
             if (key === 'ENV') return Promise.resolve('prd')
-            if (key === 'OPEN_AI_MODEL') return Promise.resolve('gpt-5')
+            if (key === 'OPEN_AI_MODEL') return Promise.resolve('gpt-6.1-terra')
             return Promise.resolve(undefined)
           })
         })
@@ -172,6 +172,28 @@ describe('AIComplianceComponent', () => {
           })
 
           expect(aiCompliance).toBeDefined()
+        })
+
+        it('should send the configured model to OpenAI', async () => {
+          mockRedisComponent.get.mockResolvedValueOnce(null)
+          mockOpenAICreate.mockResolvedValueOnce({
+            output_text: JSON.stringify({
+              isCompliant: true,
+              issues: { name: [], description: [], image: [] },
+              confidence: 0.9
+            })
+          })
+          aiCompliance = await createAIComplianceComponent({
+            config: mockConfig,
+            logs: mockLogs,
+            featureFlags: featureFlagsMock,
+            metrics: mockMetrics,
+            redis: mockRedisComponent
+          })
+
+          await aiCompliance.validateCommunityContent({ name, description })
+
+          expect(mockOpenAICreate).toHaveBeenCalledWith(expect.objectContaining({ model: 'gpt-6.1-terra' }))
         })
       })
 
@@ -253,7 +275,7 @@ describe('AIComplianceComponent', () => {
 
           expect(mockOpenAICreate).toHaveBeenCalledWith(
             expect.objectContaining({
-              model: 'gpt-5-nano',
+              model: 'gpt-6-luna',
               text: {
                 format: {
                   type: 'json_schema',
