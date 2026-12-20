@@ -72,11 +72,8 @@ export namespace ComplianceValidationResult {
   export const validate: ValidateFunction<ComplianceValidationResult> = generateLazyValidator(schema)
 }
 
-/**
- * Model used when OPEN_AI_MODEL is not configured. OpenAI shut gpt-5-nano down on 2026-12-11 and lists
- * gpt-6-luna as its replacement (text + image input, structured outputs, Responses API).
- */
-export const DEFAULT_OPEN_AI_MODEL = 'gpt-6-luna'
+// Used when OPEN_AI_MODEL is not set. Keep in sync with OPEN_AI_MODEL in .env.default.
+const DEFAULT_OPEN_AI_MODEL = 'gpt-6-luna'
 
 // USD per 1M tokens for DEFAULT_OPEN_AI_MODEL, used only for the usage log's cost estimate.
 const ESTIMATED_INPUT_COST_PER_MILLION_TOKENS = 0.1
@@ -198,6 +195,7 @@ export async function createAIComplianceComponent(
         if (res.usage) {
           logger.info('OpenAI API usage', {
             requestId,
+            model,
             inputTokens: res.usage.input_tokens,
             inputTokensDetails: JSON.stringify(res.usage.input_tokens_details),
             outputTokens: res.usage.output_tokens,

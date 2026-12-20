@@ -157,24 +157,12 @@ describe('AIComplianceComponent', () => {
         beforeEach(() => {
           mockConfig.getString.mockImplementation((key: string) => {
             if (key === 'ENV') return Promise.resolve('prd')
-            if (key === 'OPEN_AI_MODEL') return Promise.resolve('gpt-6.1-terra')
+            if (key === 'OPEN_AI_MODEL') return Promise.resolve('custom-model')
             return Promise.resolve(undefined)
           })
         })
 
-        it('should create component with custom model', async () => {
-          aiCompliance = await createAIComplianceComponent({
-            config: mockConfig,
-            logs: mockLogs,
-            featureFlags: featureFlagsMock,
-            metrics: mockMetrics,
-            redis: mockRedisComponent
-          })
-
-          expect(aiCompliance).toBeDefined()
-        })
-
-        it('should send the configured model to OpenAI', async () => {
+        it('should create the component and send the configured model to OpenAI', async () => {
           mockRedisComponent.get.mockResolvedValueOnce(null)
           mockOpenAICreate.mockResolvedValueOnce({
             output_text: JSON.stringify({
@@ -193,7 +181,8 @@ describe('AIComplianceComponent', () => {
 
           await aiCompliance.validateCommunityContent({ name, description })
 
-          expect(mockOpenAICreate).toHaveBeenCalledWith(expect.objectContaining({ model: 'gpt-6.1-terra' }))
+          expect(aiCompliance).toBeDefined()
+          expect(mockOpenAICreate).toHaveBeenCalledWith(expect.objectContaining({ model: 'custom-model' }))
         })
       })
 
