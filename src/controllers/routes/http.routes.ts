@@ -79,7 +79,7 @@ import {
 } from '../handlers/http'
 import { wellKnownComponents } from '@dcl/crypto-middleware'
 import { multipartParserWrapper } from '../../utils/multipart'
-import { rejectSceneSigner } from '../../utils/auth-metadata'
+import { rejectSceneSignerAndCommsHandshake } from '../../utils/auth-metadata'
 import { communitiesErrorsHandler } from '../middlewares/communities-errors'
 import { voiceChatsErrorsHandler } from '../middlewares/voice-chats-errors'
 import { friendsErrorsHandler } from '../middlewares/friends-errors'
@@ -122,7 +122,9 @@ export async function setupHttpRoutes(context: GlobalContext): Promise<Router<Gl
       }),
       // Refuses a scene-signed chain, and a re-spelled `signer` rather than folding it: 6.x hands
       // the handler exactly the metadata bytes the client signed, so nothing may be rewritten here.
-      metadataValidator: rejectSceneSigner
+      // Also refuses the explorer's auto-signed comms-handshake intent, which would otherwise let a
+      // replayed realm-connect signature drive these HTTP mutations as the victim.
+      metadataValidator: rejectSceneSignerAndCommsHandshake
     })
 
   router.use(errorHandler)

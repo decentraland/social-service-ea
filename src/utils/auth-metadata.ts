@@ -1,10 +1,16 @@
-import { rejectIfSigner } from '@dcl/crypto-middleware'
+import { rejectCanonicalField, rejectIfSigner } from '@dcl/crypto-middleware'
 
 /**
  * The `signer` an explorer sets on an auth chain signed on a scene's behalf.
  * @public
  */
 export const SCENE_SIGNER = 'decentraland-kernel-scene'
+
+/**
+ * The `intent` the explorer auto-signs on every realm connect (the comms handshake).
+ * @public
+ */
+export const EXPLORER_COMMS_HANDSHAKE_INTENT = 'dcl:explorer:comms-handshake'
 
 /**
  * The "this service is not for scenes" gate, shared by the HTTP routes and the WebSocket handshake.
@@ -25,3 +31,21 @@ export const SCENE_SIGNER = 'decentraland-kernel-scene'
  * @public
  */
 export const rejectSceneSigner = rejectIfSigner(SCENE_SIGNER)
+
+const rejectCommsHandshake = rejectCanonicalField('intent', EXPLORER_COMMS_HANDSHAKE_INTENT)
+
+/**
+ * {@link rejectSceneSigner}, and additionally refuses the explorer's auto-signed comms-handshake.
+ *
+ * The explorer signs `intent: dcl:explorer:comms-handshake` on every realm connect, without user
+ * confirmation. This service never reads `intent`, and its clients send their own metadata (the
+ * explorer's social connection signs empty metadata), so refusing exactly this one ambient intent
+ * closes that path without touching any legitimate caller.
+ *
+ * `rejectCanonicalField` is folding-safe: it refuses a delivered `{"Intent":…}` or a non-canonical
+ * value outright, so a re-spelling cannot read as "no intent"; a request carrying no `intent` passes.
+ *
+ * @public
+ */
+export const rejectSceneSignerAndCommsHandshake = (metadata: any): boolean =>
+  rejectSceneSigner(metadata) && rejectCommsHandshake(metadata)

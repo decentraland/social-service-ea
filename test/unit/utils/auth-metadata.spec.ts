@@ -1,4 +1,9 @@
-import { rejectSceneSigner, SCENE_SIGNER } from '../../../src/utils/auth-metadata'
+import {
+  EXPLORER_COMMS_HANDSHAKE_INTENT,
+  rejectSceneSigner,
+  rejectSceneSignerAndCommsHandshake,
+  SCENE_SIGNER
+} from '../../../src/utils/auth-metadata'
 
 describe('rejectSceneSigner', () => {
   describe('when the metadata declares the scene signer in its canonical spelling', () => {
@@ -118,6 +123,49 @@ describe('rejectSceneSigner', () => {
     // find the scene signer here and refuse.
     it('should treat the signer as absent and accept the request', () => {
       expect(accepted).toBe(true)
+    })
+  })
+})
+
+describe('rejectSceneSignerAndCommsHandshake', () => {
+  describe('when the metadata carries the explorer comms-handshake intent', () => {
+    it('should reject the request, so a replayed realm-connect signature cannot drive a mutation', () => {
+      expect(rejectSceneSignerAndCommsHandshake({ signer: 'dcl:explorer', intent: EXPLORER_COMMS_HANDSHAKE_INTENT })).toBe(
+        false
+      )
+    })
+  })
+
+  describe('when the handshake intent is spelled under a re-cased key', () => {
+    // Folding-safe: `{"Intent":…}` is refused rather than read as "no intent".
+    it('should reject the request', () => {
+      expect(rejectSceneSignerAndCommsHandshake({ Intent: EXPLORER_COMMS_HANDSHAKE_INTENT } as any)).toBe(false)
+    })
+  })
+
+  describe('when the handshake intent value is not canonical', () => {
+    it('should reject the request', () => {
+      expect(rejectSceneSignerAndCommsHandshake({ intent: 'DCL:Explorer:Comms-Handshake' })).toBe(false)
+    })
+  })
+
+  describe('when the metadata is the empty object the explorer social client signs', () => {
+    it('should accept the request', () => {
+      expect(rejectSceneSignerAndCommsHandshake({})).toBe(true)
+    })
+  })
+
+  describe('when the metadata carries a different, legitimate intent', () => {
+    it('should accept the request', () => {
+      expect(rejectSceneSignerAndCommsHandshake({ signer: 'dcl:builder', intent: 'dcl:builder:change-permissions' })).toBe(
+        true
+      )
+    })
+  })
+
+  describe('when the metadata is scene-signed but carries no handshake intent', () => {
+    it('should still reject the request via the scene gate', () => {
+      expect(rejectSceneSignerAndCommsHandshake({ signer: SCENE_SIGNER })).toBe(false)
     })
   })
 })
