@@ -240,3 +240,13 @@ For detailed AI Agent context, see [docs/ai-agent-context.md](docs/ai-agent-cont
 ---
 
 **Note**: This service requires multiple external dependencies. Using Docker Compose is the recommended way to run all dependencies locally for development.
+
+### Referral handover
+
+Leave `REFERRAL_WRITES_ENABLED` unset or set it to `true` for normal operation.
+Before setting it to `false`, stop new login deliveries and drain pending and
+in-flight logins. Keep unrelated messages flowing on the shared queue.
+The disabled service returns 503 for signed referral requests, including
+the GET that records viewed progress. It acknowledges late logins without
+changing progress, Redis dates or rewards. Complete the final export before
+opening the replacement writer. Reconcile grants before reversing a handover.

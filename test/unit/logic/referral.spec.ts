@@ -57,6 +57,7 @@ describe('referral-component', () => {
     })
 
     mockConfig = {
+      getString: jest.fn().mockResolvedValue(undefined),
       requireString: jest.fn().mockImplementation((key: string) => {
         const configValues: Record<string, string> = {
           REWARDS_API_KEY_BY_REFERRAL_INVITED_USERS_5: 'REWARDS_API_KEY_BY_REFERRAL_INVITED_USERS_5',
@@ -114,6 +115,28 @@ describe('referral-component', () => {
 
   afterEach(() => {
     jest.resetAllMocks()
+  })
+
+  describe('after the referral handover', () => {
+    it('acknowledges a late login without reading progress, counting days or sending rewards', async () => {
+      mockConfig.getString.mockResolvedValue('false')
+      const disabled = await createReferralComponent({
+        referralDb: mockReferralDb,
+        logs: { getLogger: () => mockLogger },
+        sns: mockSns,
+        config: mockConfig,
+        rewards: mockRewards,
+        email: mockEmail,
+        slack: mockSlack,
+        redis: mockRedis
+      })
+      await disabled.finalizeReferral('0x1234567890123456789012345678901234567890')
+      expect(mockReferralDb.findReferralProgress).not.toHaveBeenCalled()
+      expect(mockRedis.get).not.toHaveBeenCalled()
+      expect(mockRedis.put).not.toHaveBeenCalled()
+      expect(mockReferralDb.updateReferralProgress).not.toHaveBeenCalled()
+      expect(mockRewards.sendReward).not.toHaveBeenCalled()
+    })
   })
 
   describe('when creating a referral', () => {
