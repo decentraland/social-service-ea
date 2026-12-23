@@ -158,3 +158,42 @@ describe('when registering the error-handling middlewares', () => {
     ])
   })
 })
+
+describe('referral handover', () => {
+  afterEach(() => {
+    jest.restoreAllMocks()
+    jest.clearAllMocks()
+  })
+
+  function routes(value: string) {
+    return setupHttpRoutes({
+      components: {
+        fetcher: { fetch: jest.fn() },
+        config: { getString: async (key: string) => (key === 'REFERRAL_WRITES_ENABLED' ? value : undefined) },
+        schemaValidator: { withSchemaValidatorMiddleware: jest.fn(() => async () => ({ status: 200 })) }
+      }
+    } as unknown as GlobalContext)
+  }
+
+  it('refuses all referral routes including the read that tracks viewed progress', async () => {
+    const signed = jest.fn(async (_ctx: unknown, next: () => Promise<unknown>) => next())
+    ;(wellKnownComponents as jest.Mock).mockReturnValue(signed)
+    const router = await routes('false')
+    for (const [method, path] of [
+      ['POST', '/v1/referral-progress'],
+      ['PATCH', '/v1/referral-progress'],
+      ['GET', '/v1/referral-progress'],
+      ['POST', '/v1/referral-email']
+    ] as const) {
+      const layers = router.stack.filter((layer) => layer.path === path && layer.methods.includes(method))
+      expect(layers).toHaveLength(1)
+      await expect(layers[0].stack[0]({} as never, jest.fn())).resolves.toMatchObject({ status: 503 })
+    }
+    expect(signed).toHaveBeenCalledTimes(4)
+    expect(router.stack.some((layer) => layer.path === '/v1/communities')).toBe(true)
+  })
+
+  it('refuses an invalid setting instead of silently reopening writes', async () => {
+    await expect(routes('off')).rejects.toThrow('REFERRAL_WRITES_ENABLED')
+  })
+})

@@ -1,3 +1,4 @@
+import { referralWritesEnabled } from './writes'
 import { ReferralEmail, ReferralProgress, ReferralProgressStatus } from '../../types/referral-db.type'
 import { EthAddress, Events, ReferralInvitedUsersAcceptedEvent, ReferralNewTierReachedEvent, Email } from '@dcl/schemas'
 import { CreateReferralWithInvitedUser } from '../../types/create-referral-handler.type'
@@ -35,6 +36,7 @@ export async function createReferralComponent(
   const { referralDb, logs, sns, config, rewards, email: emailComponent, slack, redis } = components
 
   const logger = logs.getLogger('referral-component')
+  const writesEnabled = await referralWritesEnabled(config)
 
   const [
     REWARDS_API_KEY_BY_REFERRAL_INVITED_USERS_5,
@@ -323,6 +325,9 @@ export async function createReferralComponent(
     },
 
     finalizeReferral: async (invitedUserToFinalize: string) => {
+      // After handover, acknowledge late or duplicate logins without touching Redis or granting rewards.
+      if (!writesEnabled) return
+
       const invitedUser = validateAddress(invitedUserToFinalize, 'invitedUser')
 
       const progress = await referralDb.findReferralProgress({ invitedUser })

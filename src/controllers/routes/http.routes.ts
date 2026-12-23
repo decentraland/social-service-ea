@@ -1,3 +1,4 @@
+import { referralWritesEnabled } from '../../logic/referral/writes'
 import { IHttpServerComponent } from '@dcl/core-commons'
 import { Router } from '@dcl/http-server'
 import { GlobalContext } from '../../types'
@@ -210,20 +211,29 @@ export async function setupHttpRoutes(context: GlobalContext): Promise<Router<Gl
   router.post('/v1/communities/:id/posts/:postId/like', signedFetchMiddleware(), likeCommunityPostHandler)
   router.delete('/v1/communities/:id/posts/:postId/like', signedFetchMiddleware(), unlikeCommunityPostHandler)
 
-  router.post(
-    '/v1/referral-progress',
-    signedFetchMiddleware(),
-    schemaValidator.withSchemaValidatorMiddleware(CreateReferralSchema),
-    createReferralHandler
-  )
-  router.patch('/v1/referral-progress', signedFetchMiddleware(), updateReferralSignedUpHandler)
-  router.get('/v1/referral-progress', signedFetchMiddleware(), getInvitedUsersAcceptedHandler)
-  router.post(
-    '/v1/referral-email',
-    signedFetchMiddleware(),
-    schemaValidator.withSchemaValidatorMiddleware(AddReferralEmailSchema),
-    addReferralEmailHandler
-  )
+  // GET updates the viewed count, so it must follow the write freeze too.
+  if (await referralWritesEnabled(config)) {
+    router.post(
+      '/v1/referral-progress',
+      signedFetchMiddleware(),
+      schemaValidator.withSchemaValidatorMiddleware(CreateReferralSchema),
+      createReferralHandler
+    )
+    router.patch('/v1/referral-progress', signedFetchMiddleware(), updateReferralSignedUpHandler)
+    router.get('/v1/referral-progress', signedFetchMiddleware(), getInvitedUsersAcceptedHandler)
+    router.post(
+      '/v1/referral-email',
+      signedFetchMiddleware(),
+      schemaValidator.withSchemaValidatorMiddleware(AddReferralEmailSchema),
+      addReferralEmailHandler
+    )
+  } else {
+    const unavailable = async () => ({ status: 503, body: { error: 'Referral writes are disabled' } })
+    router.post('/v1/referral-progress', signedFetchMiddleware(), unavailable)
+    router.patch('/v1/referral-progress', signedFetchMiddleware(), unavailable)
+    router.get('/v1/referral-progress', signedFetchMiddleware(), unavailable)
+    router.post('/v1/referral-email', signedFetchMiddleware(), unavailable)
+  }
 
   router.post(
     '/v1/communities/:id/requests',
