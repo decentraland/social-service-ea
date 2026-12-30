@@ -72,6 +72,13 @@ export namespace ComplianceValidationResult {
   export const validate: ValidateFunction<ComplianceValidationResult> = generateLazyValidator(schema)
 }
 
+// Used when OPEN_AI_MODEL is not set. Keep in sync with OPEN_AI_MODEL in .env.default.
+const DEFAULT_OPEN_AI_MODEL = 'gpt-6-luna'
+
+// USD per 1M tokens for DEFAULT_OPEN_AI_MODEL, used only for the usage log's cost estimate.
+const ESTIMATED_INPUT_COST_PER_MILLION_TOKENS = 0.1
+const ESTIMATED_OUTPUT_COST_PER_MILLION_TOKENS = 0.5
+
 const SYSTEM_PROMPT = `You are Decentraland's compliance expert. Analyze proposed community content against:
 • Code of Ethics (conduct, law, business integrity, confidentiality/privacy, no violence, drugs/alcohol limits, equal opportunity, conflicts of interest, KYC/legitimacy, reputational/legal risk).
 • Content Policy (no illegality: piracy/terrorism/obscenity/child sexual abuse, no IP infringement, no hate/harassment, no false/misleading/libel/privacy invasion, no data-privacy violations; gambling must be licensed & geo-blocked; age-restricted content (intense violence/gambling/sexual) must be 18+ with warnings).
@@ -89,7 +96,7 @@ export async function createAIComplianceComponent(
 
   const env = await config.getString('ENV')
   const apiKey = await config.requireString('OPEN_AI_API_KEY')
-  const model = (await config.getString('OPEN_AI_MODEL')) || 'gpt-5-nano'
+  const model = (await config.getString('OPEN_AI_MODEL')) || DEFAULT_OPEN_AI_MODEL
 
   const getCacheKey = (request: ComplianceValidationRequest) => {
     const imageHash = request.thumbnailBuffer
@@ -188,12 +195,13 @@ export async function createAIComplianceComponent(
         if (res.usage) {
           logger.info('OpenAI API usage', {
             requestId,
+            model,
             inputTokens: res.usage.input_tokens,
             inputTokensDetails: JSON.stringify(res.usage.input_tokens_details),
             outputTokens: res.usage.output_tokens,
             outputTokensDetails: JSON.stringify(res.usage.output_tokens_details),
             totalTokens: res.usage.total_tokens,
-            estimatedCost: `$${((res.usage.input_tokens / 1000000) * 0.05 + (res.usage.output_tokens / 1000000) * 0.4).toFixed(6)}` // GPT-5-nano pricing per 1M tokens
+            estimatedCost: `$${((res.usage.input_tokens / 1000000) * ESTIMATED_INPUT_COST_PER_MILLION_TOKENS + (res.usage.output_tokens / 1000000) * ESTIMATED_OUTPUT_COST_PER_MILLION_TOKENS).toFixed(6)}`
           })
         }
 
